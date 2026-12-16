@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
-use function Src\Compartilhado\Infraestrutura\Bootstrap\createKernel;
 
-require_once './vendor/autoload.php';
+use Ingressos\Compartilhado\Infraestrutura\Bootstrap;
 
-$kernel = createKernel(
+require_once __DIR__ . '/../vendor/autoload.php';
+
+
+Bootstrap::createKernel(
     getenv('APP_VERSAO') ?: 'Desconhecida'
-); 
-
-// $kernel->handle(Request::capture($_SERVER))->send();
+);
