@@ -9,11 +9,8 @@ use Ingressos\Catalogo\Infraestrutura\EventosEmMemoria;
 class MostrarEvento
 {
 
-    private $eventos;
-    public function __construct()
-    {
-        $this->eventos = new EventosEmMemoria();
-    }
+    public function __construct(private EventosEmMemoria $eventos)
+    {}
 
     public function show($params): ?Evento
     {

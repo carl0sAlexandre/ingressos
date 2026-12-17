@@ -1,6 +1,7 @@
 <?php 
 namespace Ingressos\Compartilhado\Infraestrutura;
 
+use Ingressos\Compartilhado\Infraestrutura\Container;
 use Ingressos\Catalogo\Aplicacao\ListarEventos;
 use Ingressos\Catalogo\Aplicacao\MostrarEvento;
 use Ingressos\Catalogo\Infraestrutura\Http\PaginaHome;
@@ -9,7 +10,8 @@ use Ingressos\Catalogo\Infraestrutura\Http\PaginaSaude;
 class Roteador
 {
     private $routes = [];
-    public function __construct() {
+    public function __construct(private Container $container) {
+
         self::get('/', PaginaHome::class, 'index');
         self::get('/saude', PaginaSaude::class , 'index');
         self::get('/eventos', ListarEventos::class, 'index');
@@ -51,9 +53,8 @@ class Roteador
             'data' => ''
         ];
         if ($body['status'] == Response::STATUS_OK) {
-            $class = $route->class;
+            $instance = self::getClass($route);
             $function = $route->function;
-            $instance = new $class();
             $data = $instance->$function($route->params);
             if (is_null($data)) {
                 $body['status'] = Response::STATUS_NOT_FOUND;
@@ -102,11 +103,10 @@ class Roteador
             );
     }
 
-    public function getStatusRoute(ResolveRoute $route, $request)
+    public function getStatusRoute(ResolveRoute $route, array $request)
     {
-        $class = $route->class;
+        $instance = self::getClass($route);
         $function = $route->function;
-        $instance = new $class();
 
         if (!\in_array($request['METHOD'], $route->allMethodsRoute)) {
             return Response::STATUS_NOT_ALLOWED;
@@ -117,5 +117,10 @@ class Roteador
         }
 
         return Response::STATUS_OK;
+    }
+
+    public function getClass(ResolveRoute $route)
+    {
+        return $this->container->make($route->class);
     }
 }
