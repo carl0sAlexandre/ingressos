@@ -13,7 +13,7 @@ class Roteador
         self::get('/', PaginaHome::class, 'index');
         self::get('/saude', PaginaSaude::class , 'index');
         self::get('/eventos', ListarEventos::class, 'index');
-        self::get('/eventos/{id}', MostrarEvento::class, 'getEvento');
+        self::get('/eventos/{id}', MostrarEvento::class, 'show');
     }
     protected function addNewRoute(string $method, string $route, $class, string $functionController)
     {
@@ -45,15 +45,19 @@ class Roteador
     public function handle(array $request)
     {
         $route = self::executeRoute($request);
+        $status = self::getStatusRoute($route, $request);
         $body = [
-            'status' => 200,
+            'status' => $status,
             'data' => ''
         ];
-        if ($body['status'] == 200) {
+        if ($body['status'] == Response::STATUS_OK) {
             $class = $route->class;
             $function = $route->function;
-            $instaciar = new $class();
-            $data = $instaciar->$function($route->params);
+            $instance = new $class();
+            $data = $instance->$function($route->params);
+            if (is_null($data)) {
+                $body['status'] = Response::STATUS_NOT_FOUND;
+            }
             $body['data'] = json_encode($data);
         }
 
@@ -62,11 +66,12 @@ class Roteador
 
     public function executeRoute(array $request)
     {
-        return self::verifyROute($request['URI'], $request['METHOD']);
+        return self::verifyRoute($request['URI'], $request['METHOD']);
     }
 
-    private function verifyROute(string $url, string $method)
+    private function verifyRoute(string $url, string $method): ResolveRoute
     {
+        $allMethodsRoute = [];
         foreach ($this->routes as $route) {
             preg_match_all('/\{(\w+)\}/', $route['route'], $names);
             $pattern = preg_replace('/\{\w+\}/', '([0-9]+)', $route['route']);
@@ -75,6 +80,7 @@ class Roteador
                 continue;
             }
 
+            $allMethodsRoute[] = $route['method'];
             if ($route['method'] !== $method) {
                 continue;
             }
@@ -84,7 +90,32 @@ class Roteador
                 $route['functionController'],
                 $params,
                 $route['method'],
+                $allMethodsRoute
             );
         }
+        return new ResolveRoute(
+                $route['class'],
+                '',
+                null,
+                $route['method'],
+                $allMethodsRoute
+            );
+    }
+
+    public function getStatusRoute(ResolveRoute $route, $request)
+    {
+        $class = $route->class;
+        $function = $route->function;
+        $instance = new $class();
+
+        if (!\in_array($request['METHOD'], $route->allMethodsRoute)) {
+            return Response::STATUS_NOT_ALLOWED;
+        }
+        
+        if (!method_exists($instance, $function)) {
+            return Response::STATUS_NOT_FOUND;
+        }
+
+        return Response::STATUS_OK;
     }
 }

@@ -3,12 +3,18 @@ declare(strict_types=1);
 
 namespace Ingressos\Catalogo\Aplicacao;
 
+use Ingressos\Catalogo\Infraestrutura\EventosEmMemoria;
 
 class ListarEventos
 {
-    
-    public function index(): string
+    private $eventos;
+    public function __construct()
     {
-        return 'eventos';
+        $this->eventos = new EventosEmMemoria();
+    }
+    
+    public function index(): array
+    {
+        return $this->eventos->getAll();
     }
 }
