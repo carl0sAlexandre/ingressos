@@ -6,7 +6,13 @@
             "Ingressos\\": "src/"
         }
     },
+    "autoload-dev": {
+        "psr-4": { 
+            "Ingressos\\Testes\\": "tests/"
+        }
+    },
     "require-dev": {
-        "phpunit/phpunit": "^12.5"
+        "phpunit/phpunit": "^12.5",
+        "phpstan/phpstan": "*"
     }
 }
